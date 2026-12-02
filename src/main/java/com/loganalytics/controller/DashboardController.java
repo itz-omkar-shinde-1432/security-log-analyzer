@@ -25,12 +25,12 @@ public class DashboardController {
     }
 
     @GetMapping("/stats")
-    public ResponseEntity<ApiResponse>> getStats() {
+    public ResponseEntity<ApiResponse<?>> getStats() {
         return ResponseEntity.ok(ApiResponse.ok("Stats fetched", logService.getDashboardStats()));
     }
 
     @GetMapping("/threats")
-    public ResponseEntity<ApiResponse>> getThreatSummary() {
+    public ResponseEntity<ApiResponse<?>> getThreatSummary() {
         return ResponseEntity.ok(ApiResponse.ok("Threat summary fetched", threatAlertService.getThreatSummary()));
     }
 

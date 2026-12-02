@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#0b1220">
+    <title>Create account | Sentinel</title>
+    <style>
+        :root{color-scheme:dark;--bg:#0b1220;--muted:#9aabc2;--text:#edf4ff;--line:#2a3a53;--accent:#65e0c2;--danger:#ff8f9b;--success:#80e8bb}
+        *{box-sizing:border-box}body{min-height:100vh;margin:0;background:radial-gradient(ellipse at 75% 15%,#183253,transparent 45%),var(--bg);color:var(--text);font:16px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif;display:grid;place-items:center;padding:24px}
+        a{color:var(--accent);text-decoration:none}.card{width:min(100%,460px);padding:36px;background:#111c2fee;border:1px solid var(--line);border-radius:20px;box-shadow:0 24px 80px #0005}.brand{display:flex;align-items:center;gap:11px;font-weight:750;margin-bottom:30px}.mark{width:36px;height:36px;border-radius:11px;background:linear-gradient(135deg,#65e0c2,#5896ff);display:grid;place-items:center;color:#071425}
+        h1{margin:0 0 7px;font-size:1.9rem;letter-spacing:-.03em}.intro{margin:0 0 23px;color:var(--muted)}label{display:block;font-weight:650;font-size:.9rem;margin:16px 0 7px}
+        input{width:100%;border:1px solid var(--line);border-radius:10px;background:#0b1423;color:var(--text);padding:12px 13px;font:inherit;outline:none}input:focus{border-color:var(--accent);box-shadow:0 0 0 3px #65e0c222}.help{font-size:.79rem;color:var(--muted);margin:6px 0 0}
+        button{width:100%;border:0;border-radius:10px;background:var(--accent);color:#08201e;padding:13px;font:inherit;font-weight:750;margin-top:21px;cursor:pointer}button:disabled{opacity:.6;cursor:wait}
+        .message{display:none;margin:15px 0 0;padding:11px 12px;border-radius:9px;font-size:.9rem}.message.visible{display:block}.message.error{background:#351b29;color:var(--danger)}.message.success{background:#173128;color:var(--success)}.foot{margin:22px 0 0;text-align:center;color:var(--muted);font-size:.9rem}
+        @media(max-width:480px){.card{padding:27px 22px}}
+    </style>
+</head>
+<body>
+<main class="card">
+    <a class="brand" href="/"><span class="mark">S</span><span>Sentinel <span style="color:#9aabc2;font-weight:500">/ Log Analytics</span></span></a>
+    <h1>Create your account</h1>
+    <p class="intro">Register for access to the activity dashboard.</p>
+    <form id="register-form">
+        <label for="username">Username</label>
+        <input id="username" name="username" autocomplete="username" minlength="3" maxlength="50" pattern="[a-zA-Z0-9._\-]+" required>
+        <p class="help">3–50 characters; letters, numbers, dots, underscores, and hyphens.</p>
+        <label for="email">Email</label>
+        <input id="email" name="email" type="email" autocomplete="email" maxlength="100" required>
+        <label for="password">Password</label>
+        <input id="password" name="password" type="password" autocomplete="new-password" minlength="6" maxlength="128" required>
+        <p class="help">Use 6–128 characters.</p>
+        <button id="submit" type="submit">Create account</button>
+        <p id="message" class="message" role="status" aria-live="polite"></p>
+    </form>
+    <p class="foot">Already registered? <a href="/login">Sign in</a></p>
+</main>
+<script>
+    const form = document.getElementById('register-form');
+    const message = document.getElementById('message');
+    const submit = document.getElementById('submit');
+
+    function showMessage(text, kind) {
+        message.textContent = text;
+        message.className = 'message visible ' + kind;
+    }
+
+    form.addEventListener('submit', async (event) => {
+        event.preventDefault();
+        message.className = 'message';
+        submit.disabled = true;
+        try {
+            const response = await fetch('/svc/auth/register', {
+                method: 'POST',
+                credentials: 'include',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                    username: form.username.value.trim(),
+                    email: form.email.value.trim(),
+                    password: form.password.value
+                })
+            });
+            const result = await response.json();
+            if (!response.ok || result.success !== true) {
+                const validationErrors = Array.isArray(result.errors)
+                    ? result.errors.map((item) => typeof item === 'string' ? item : item.defaultMessage || item.message).filter(Boolean).join(' ')
+                    : '';
+                throw new Error(result.message || result.detail || validationErrors || result.error || `Registration failed (${response.status}).`);
+            }
+            showMessage(result.message || 'Account created. You can now sign in.', 'success');
+            form.reset();
+        } catch (error) {
+            showMessage(error.message || 'The registration request could not be completed.', 'error');
+        } finally {
+            submit.disabled = false;
+        }
+    });
+</script>
+</body>
+</html>

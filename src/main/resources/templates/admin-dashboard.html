@@ -1,0 +1,256 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#0b1220">
+    <title>SOC Console | Sentinel</title>
+    <style>
+        :root{color-scheme:dark;--bg:#0b1220;--panel:#111c2f;--muted:#9aabc2;--text:#edf4ff;--line:#263750;--accent:#65e0c2;--blue:#8eb8ff;--danger:#ff8f9b;--amber:#ffd27a}
+        *{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font:14px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif}.wrap{width:min(1260px,calc(100% - 36px));margin:auto}
+        a{color:inherit;text-decoration:none}.top{border-bottom:1px solid var(--line);background:#0d1727}.bar{height:74px;display:flex;align-items:center;justify-content:space-between;gap:15px}.brand{display:flex;align-items:center;gap:11px;font-weight:750;font-size:1rem}.mark{width:35px;height:35px;border-radius:10px;background:linear-gradient(135deg,#65e0c2,#5896ff);display:grid;place-items:center;color:#071425}.actions{display:flex;align-items:center;gap:10px}
+        button,select{font:inherit;font-weight:650;color:var(--text);background:#17263a;border:1px solid var(--line);border-radius:9px;padding:9px 12px}button{cursor:pointer}button:hover,select:focus{border-color:var(--accent)}button:disabled{opacity:.55;cursor:wait}.refresh{background:var(--accent);border-color:var(--accent);color:#08201e}
+        main{padding:30px 0 55px}.heading{display:flex;justify-content:space-between;align-items:flex-end;margin-bottom:22px}.eyebrow{color:var(--accent);text-transform:uppercase;letter-spacing:.15em;font-size:.72rem;font-weight:800}.heading h1{font-size:clamp(1.6rem,3vw,2.2rem);letter-spacing:-.035em;margin:5px 0 0}.muted{color:var(--muted)}#last-updated{font-size:.82rem;text-align:right}
+        .metrics{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:13px;margin:17px 0}.metric{background:linear-gradient(145deg,#14243a,var(--panel));border:1px solid var(--line);border-radius:13px;padding:17px}.metric span{display:block;color:var(--muted);font-size:.83rem}.metric strong{display:block;font-size:1.7rem;margin-top:4px;letter-spacing:-.03em}.metric small{font-weight:500;font-size:.75rem;color:var(--muted)}
+        .layout{display:grid;grid-template-columns:1fr 1fr;gap:15px}.panel{min-width:0;background:linear-gradient(150deg,#142238,var(--panel));border:1px solid var(--line);border-radius:14px;padding:17px}.panel-head{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:13px}.panel h2{font-size:1rem;margin:0}.panel select{padding:7px 9px;font-size:.83rem}.list{display:grid;gap:9px;max-height:390px;overflow:auto}.item{padding:12px;background:#0c1625;border:1px solid #24344a;border-radius:10px;overflow-wrap:anywhere}.item-head{display:flex;justify-content:space-between;align-items:flex-start;gap:10px}.item-title{font-weight:750}.item-meta{color:var(--muted);font-size:.8rem;margin-top:5px}.item-description{margin:8px 0 0;color:#c5d1e1;font-size:.87rem}.badge{display:inline-flex;align-items:center;border-radius:30px;padding:3px 8px;font-size:.68rem;font-weight:800;letter-spacing:.04em;background:#1a2e45;color:var(--blue);white-space:nowrap}.badge.CRITICAL{background:#482333;color:#ff9dad}.badge.HIGH{background:#482f20;color:#ffc18c}.badge.MEDIUM{background:#443b20;color:var(--amber)}.badge.LOW{background:#17372f;color:#8ce5c3}
+        .resolve{padding:5px 9px;font-size:.78rem;margin-top:9px}.empty,.error{padding:14px;text-align:center;color:var(--muted);border:1px dashed var(--line);border-radius:9px}.error{color:var(--danger);border-color:#653544}.ip-row{display:flex;justify-content:space-between;padding:8px 0;border-bottom:1px solid #ffffff0d}.ip-row:last-child{border:0}.table-note{font-size:.78rem;color:var(--muted);margin-top:11px}
+        @media(max-width:900px){.layout{grid-template-columns:1fr}.metrics{grid-template-columns:repeat(2,minmax(0,1fr))}}@media(max-width:560px){.wrap{width:calc(100% - 24px)}.bar{height:auto;min-height:70px}.brand{font-size:.9rem}.actions{gap:6px}.actions button,.actions a{padding:8px;font-size:.8rem}.heading{align-items:flex-start;flex-direction:column;gap:8px}#last-updated{text-align:left}.metrics{gap:8px}.metric{padding:12px}.metric strong{font-size:1.4rem}.panel{padding:13px}.panel-head{align-items:flex-start;flex-direction:column}}
+    </style>
+</head>
+<body>
+<header class="top">
+    <div class="wrap bar">
+        <a class="brand" href="/"><span class="mark">S</span><span>Sentinel <span class="muted" style="font-weight:500">/ SOC Console</span></span></a>
+        <div class="actions"><a href="/dashboard" class="muted">Activity view</a><button id="refresh" class="refresh" type="button">Refresh now</button></div>
+    </div>
+</header>
+<main class="wrap">
+    <div class="heading">
+        <div><div class="eyebrow">Security operations</div><h1>Threat overview</h1></div>
+        <div id="last-updated" class="muted" aria-live="polite">Connecting to services…</div>
+    </div>
+    <section class="metrics" aria-label="Log metrics">
+        <article class="metric"><span>Total logs</span><strong id="total-logs">—</strong><small id="logs-hour">— in the last hour</small></article>
+        <article class="metric"><span>Failed logins / hour</span><strong id="failed-logins">—</strong><small id="logs-day">— logs in the last day</small></article>
+        <article class="metric"><span>Active alerts</span><strong id="active-alerts">—</strong><small id="total-alerts">— total alerts</small></article>
+        <article class="metric"><span>Critical / High</span><strong id="severe-alerts">—</strong><small>Open severity alerts</small></article>
+    </section>
+    <section class="layout">
+        <article class="panel">
+            <div class="panel-head"><h2>Threat alerts</h2>
+                <select id="alert-filter" aria-label="Filter alerts">
+                    <option value="all">All alerts</option><option value="active">Active</option><option value="critical">Critical</option><option value="high">High</option>
+                </select>
+            </div>
+            <div id="alerts-list" class="list" aria-live="polite"><div class="empty">Loading alerts…</div></div>
+        </article>
+        <article class="panel">
+            <div class="panel-head"><h2>Recent logs</h2>
+                <select id="log-filter" aria-label="Filter logs">
+                    <option value="all">All types</option><option value="AUTH">Authentication</option><option value="ACTIVITY">Activity</option>
+                </select>
+            </div>
+            <div id="logs-list" class="list" aria-live="polite"><div class="empty">Loading logs…</div></div>
+        </article>
+        <article class="panel">
+            <div class="panel-head"><h2>Traffic snapshot</h2><span class="muted">Last 30 minutes</span></div>
+            <div id="top-ips" class="list"><div class="empty">Loading traffic…</div></div>
+        </article>
+        <article class="panel">
+            <div class="panel-head"><h2>Threat distribution</h2><span class="muted">Alert counts</span></div>
+            <div id="threat-types" class="list"><div class="empty">Loading summary…</div></div>
+        </article>
+    </section>
+</main>
+<script>
+    async function getApi(url) {
+        const response = await fetch(url, { credentials: 'include', headers: { 'Accept': 'application/json' } });
+        let body = {};
+        try { body = await response.json(); } catch (_) {}
+        if (!response.ok || body.success === false) {
+            throw new Error(body.message || body.detail || body.error || `Request failed (${response.status}).`);
+        }
+        return body.data;
+    }
+
+    function showError(id, error) {
+        const box = document.getElementById(id);
+        const message = document.createElement('div');
+        message.className = 'error';
+        message.textContent = error.message || 'Unable to load data.';
+        box.replaceChildren(message);
+    }
+
+    function formatDate(value) {
+        if (!value) return 'Time unavailable';
+        const date = new Date(value);
+        return Number.isNaN(date.getTime()) ? String(value) : date.toLocaleString();
+    }
+
+    function addText(parent, tag, className, value) {
+        const element = document.createElement(tag);
+        if (className) element.className = className;
+        element.textContent = value == null ? '—' : String(value);
+        parent.appendChild(element);
+        return element;
+    }
+
+    function showEmpty(parent, text) {
+        const element = document.createElement('div');
+        element.className = 'empty';
+        element.textContent = text;
+        parent.replaceChildren(element);
+    }
+
+    async function loadStats() {
+        try {
+            const data = await getApi('/svc/dashboard/stats');
+            document.getElementById('total-logs').textContent = data.totalLogs ?? 0;
+            document.getElementById('logs-hour').textContent = (data.logsLastHour ?? 0) + ' in the last hour';
+            document.getElementById('failed-logins').textContent = data.failedLoginsLastHour ?? 0;
+            document.getElementById('logs-day').textContent = (data.logsLastDay ?? 0) + ' logs in the last day';
+            const ips = document.getElementById('top-ips');
+            ips.replaceChildren();
+            const rows = Array.isArray(data.topIpAddresses) ? data.topIpAddresses : [];
+            if (!rows.length) showEmpty(ips, 'No recent traffic recorded.');
+            rows.slice(0, 8).forEach((row) => {
+                const item = document.createElement('div');
+                item.className = 'ip-row';
+                addText(item, 'span', '', row[0]);
+                addText(item, 'strong', '', row[1] + ' events');
+                ips.appendChild(item);
+            });
+        } catch (error) {
+            showError('top-ips', error);
+            document.getElementById('total-logs').textContent = '—';
+        }
+    }
+
+    async function loadThreats() {
+        try {
+            const data = await getApi('/svc/dashboard/threats');
+            document.getElementById('active-alerts').textContent = data.activeAlerts ?? 0;
+            document.getElementById('total-alerts').textContent = (data.totalAlerts ?? 0) + ' total alerts';
+            document.getElementById('severe-alerts').textContent = (data.criticalAlerts ?? 0) + ' / ' + (data.highAlerts ?? 0);
+            const container = document.getElementById('threat-types');
+            container.replaceChildren();
+            const entries = Object.entries(data.alertsByType || {});
+            if (!entries.length) showEmpty(container, 'No threat alerts recorded.');
+            entries.sort((a, b) => Number(b[1]) - Number(a[1])).forEach(([name, count]) => {
+                const item = document.createElement('div');
+                item.className = 'ip-row';
+                addText(item, 'span', '', name.replaceAll('_', ' '));
+                addText(item, 'strong', '', count);
+                container.appendChild(item);
+            });
+        } catch (error) {
+            showError('threat-types', error);
+            document.getElementById('active-alerts').textContent = '—';
+        }
+    }
+
+    async function loadAlerts() {
+        const container = document.getElementById('alerts-list');
+        try {
+            const filter = document.getElementById('alert-filter').value;
+            const alerts = await getApi('/svc/dashboard/alerts?filter=' + encodeURIComponent(filter));
+            container.replaceChildren();
+            if (!Array.isArray(alerts) || !alerts.length) {
+                showEmpty(container, 'No alerts match this filter.');
+                return;
+            }
+            alerts.forEach((alert) => {
+                const card = document.createElement('article');
+                card.className = 'item';
+                const head = document.createElement('div');
+                head.className = 'item-head';
+                const title = addText(head, 'span', 'item-title', (alert.threatType || 'Threat').replaceAll('_', ' '));
+                title.setAttribute('aria-label', 'Threat type');
+                addText(head, 'span', 'badge ' + (alert.severity || '').toUpperCase(), alert.severity || 'Unknown');
+                card.appendChild(head);
+                addText(card, 'div', 'item-meta', `${alert.ipAddress || 'IP unknown'} · ${formatDate(alert.detectedAt)} · ${alert.occurrenceCount || 1} occurrence(s)`);
+                addText(card, 'p', 'item-description', alert.description || 'No description provided.');
+                if (!alert.resolved) {
+                    const button = addText(card, 'button', 'resolve', 'Resolve');
+                    button.type = 'button';
+                    button.addEventListener('click', () => resolveAlert(alert.id, button));
+                } else {
+                    addText(card, 'span', 'item-meta', 'Resolved');
+                }
+                container.appendChild(card);
+            });
+        } catch (error) {
+            showError('alerts-list', error);
+        }
+    }
+
+    async function loadLogs() {
+        const container = document.getElementById('logs-list');
+        try {
+            const filter = document.getElementById('log-filter').value;
+            const logs = await getApi('/svc/dashboard/logs?type=' + encodeURIComponent(filter));
+            container.replaceChildren();
+            if (!Array.isArray(logs) || !logs.length) {
+                showEmpty(container, 'No logs match this filter.');
+                return;
+            }
+            logs.slice(0, 100).forEach((log) => {
+                const card = document.createElement('article');
+                card.className = 'item';
+                const head = document.createElement('div');
+                head.className = 'item-head';
+                addText(head, 'span', 'item-title', (log.action || 'Event').replaceAll('_', ' '));
+                addText(head, 'span', 'badge ' + ((log.status || '').toUpperCase() === 'FAILED' ? 'HIGH' : ''), log.status || 'Unknown');
+                card.appendChild(head);
+                addText(card, 'div', 'item-meta', `${log.logType || 'LOG'} · ${log.username || 'unknown user'} · ${log.ipAddress || 'unknown IP'} · ${formatDate(log.timestamp)}`);
+                if (log.details) addText(card, 'p', 'item-description', log.details);
+                container.appendChild(card);
+            });
+        } catch (error) {
+            showError('logs-list', error);
+        }
+    }
+
+    async function resolveAlert(id, button) {
+        button.disabled = true;
+        try {
+            const response = await fetch('/svc/dashboard/alerts/' + encodeURIComponent(id) + '/resolve', {
+                method: 'POST',
+                credentials: 'include',
+                headers: { 'Accept': 'application/json' }
+            });
+            let body = {};
+            try { body = await response.json(); } catch (_) {}
+            if (!response.ok || body.success === false) throw new Error(body.message || body.detail || body.error || `Resolve failed (${response.status}).`);
+            await Promise.all([loadAlerts(), loadThreats()]);
+            document.getElementById('last-updated').textContent = 'Alert resolved · ' + new Date().toLocaleTimeString();
+        } catch (error) {
+            button.disabled = false;
+            button.textContent = error.message || 'Resolve failed';
+        }
+    }
+
+    let refreshing = false;
+    async function refreshAll() {
+        if (refreshing) return;
+        refreshing = true;
+        const button = document.getElementById('refresh');
+        button.disabled = true;
+        document.getElementById('last-updated').textContent = 'Refreshing…';
+        try {
+            await Promise.all([loadStats(), loadThreats(), loadAlerts(), loadLogs()]);
+            document.getElementById('last-updated').textContent = 'Updated ' + new Date().toLocaleTimeString() + ' · auto-refresh every 15 seconds';
+        } finally {
+            button.disabled = false;
+            refreshing = false;
+        }
+    }
+
+    document.getElementById('refresh').addEventListener('click', refreshAll);
+    document.getElementById('alert-filter').addEventListener('change', loadAlerts);
+    document.getElementById('log-filter').addEventListener('change', loadLogs);
+    refreshAll();
+    window.setInterval(refreshAll, 15000);
+</script>
+</body>
+</html>

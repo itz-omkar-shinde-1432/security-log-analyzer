@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#0b1220">
+    <title>Sign in | Sentinel</title>
+    <style>
+        :root{color-scheme:dark;--bg:#0b1220;--panel:#111c2f;--muted:#9aabc2;--text:#edf4ff;--line:#2a3a53;--accent:#65e0c2;--danger:#ff8f9b}
+        *{box-sizing:border-box}body{min-height:100vh;margin:0;background:radial-gradient(ellipse at 75% 15%,#183253,transparent 45%),var(--bg);color:var(--text);font:16px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif;display:grid;place-items:center;padding:24px}
+        a{color:var(--accent);text-decoration:none}.card{width:min(100%,440px);padding:36px;background:#111c2fee;border:1px solid var(--line);border-radius:20px;box-shadow:0 24px 80px #0005}.brand{display:flex;align-items:center;gap:11px;font-weight:750;margin-bottom:32px}.mark{width:36px;height:36px;border-radius:11px;background:linear-gradient(135deg,#65e0c2,#5896ff);display:grid;place-items:center;color:#071425}
+        h1{margin:0 0 7px;font-size:1.9rem;letter-spacing:-.03em}.intro{margin:0 0 27px;color:var(--muted)}label{display:block;font-weight:650;font-size:.9rem;margin:18px 0 7px}
+        input{width:100%;border:1px solid var(--line);border-radius:10px;background:#0b1423;color:var(--text);padding:12px 13px;font:inherit;outline:none}input:focus{border-color:var(--accent);box-shadow:0 0 0 3px #65e0c222}
+        button{width:100%;border:0;border-radius:10px;background:var(--accent);color:#08201e;padding:13px;font:inherit;font-weight:750;margin-top:22px;cursor:pointer}button:disabled{opacity:.6;cursor:wait}.message{min-height:24px;margin:14px 0 0;color:var(--danger);font-size:.92rem}.hint{margin-top:22px;background:#0b1423;border:1px solid var(--line);border-radius:11px;padding:13px;color:var(--muted);font-size:.85rem}.hint strong{color:var(--text)}.foot{margin:21px 0 0;text-align:center;color:var(--muted);font-size:.9rem}.home{display:block;margin-top:17px;text-align:center;font-size:.9rem}
+        @media(max-width:480px){.card{padding:27px 22px}}
+    </style>
+</head>
+<body>
+<main class="card">
+    <a class="brand" href="/"><span class="mark">S</span><span>Sentinel <span style="color:#9aabc2;font-weight:500">/ Log Analytics</span></span></a>
+    <h1>Welcome back</h1>
+    <p class="intro">Sign in to continue to your security workspace.</p>
+    <form id="login-form">
+        <label for="username">Username</label>
+        <input id="username" name="username" autocomplete="username" required maxlength="50">
+        <label for="password">Password</label>
+        <input id="password" name="password" type="password" autocomplete="current-password" required maxlength="128">
+        <button id="submit" type="submit">Sign in</button>
+        <p id="message" class="message" role="status" aria-live="polite"></p>
+    </form>
+    <aside class="hint"><strong>Demo accounts</strong><br>Admin: <code>admin / admin123</code><br>User: <code>alice / password123</code></aside>
+    <p class="foot">New to Sentinel? <a href="/register">Create an account</a></p>
+    <a class="home" href="/">Back to home</a>
+</main>
+<script>
+    const form = document.getElementById('login-form');
+    const message = document.getElementById('message');
+    const submit = document.getElementById('submit');
+
+    form.addEventListener('submit', async (event) => {
+        event.preventDefault();
+        message.textContent = '';
+        submit.disabled = true;
+        try {
+            const response = await fetch('/svc/auth/login', {
+                method: 'POST',
+                credentials: 'include',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                    username: form.username.value.trim(),
+                    password: form.password.value
+                })
+            });
+            const result = await response.json();
+            if (!response.ok || result.success !== true) {
+                throw new Error(result.message || result.detail || result.error || 'Unable to sign in. Check your details and try again.');
+            }
+            window.location.assign(result.data && result.data.role === 'ADMIN' ? '/admin' : '/dashboard');
+        } catch (error) {
+            message.textContent = error.message || 'The sign-in request could not be completed.';
+        } finally {
+            submit.disabled = false;
+        }
+    });
+</script>
+</body>
+</html>

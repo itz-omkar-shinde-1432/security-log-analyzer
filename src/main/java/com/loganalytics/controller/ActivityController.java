@@ -26,7 +26,7 @@ public class ActivityController {
     }
 
     @PostMapping("/search")
-    public ResponseEntity<ApiResponse>> search(
+    public ResponseEntity<ApiResponse<?>> search(
             @RequestBody(required = false) Map<String, String> body,
             HttpServletRequest request,
             HttpSession session) {
@@ -52,7 +52,7 @@ public class ActivityController {
     }
 
     @PostMapping("/submit-form")
-    public ResponseEntity<ApiResponse>> submitForm(
+    public ResponseEntity<ApiResponse<?>> submitForm(
             @RequestBody(required = false) Map<String, String> body,
             HttpServletRequest request,
             HttpSession session) {
@@ -89,7 +89,7 @@ public class ActivityController {
     }
 
     @PostMapping("/download")
-    public ResponseEntity<ApiResponse>> downloadFile(
+    public ResponseEntity<ApiResponse<?>> downloadFile(
             @RequestBody(required = false) Map<String, String> body,
             HttpServletRequest request,
             HttpSession session) {

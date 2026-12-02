@@ -35,7 +35,7 @@ public class AuthController {
     }
 
     @PostMapping("/login")
-    public ResponseEntity<ApiResponse>> login(
+    public ResponseEntity<ApiResponse<?>> login(
             @Valid @RequestBody LoginRequest request,
             HttpServletRequest httpRequest) {
 
@@ -81,7 +81,7 @@ public class AuthController {
     }
 
     @PostMapping("/register")
-    public ResponseEntity<ApiResponse>> register(
+    public ResponseEntity<ApiResponse<?>> register(
             @Valid @RequestBody RegisterRequest request,
             HttpServletRequest httpRequest) {
 
@@ -150,7 +150,7 @@ public class AuthController {
     }
 
     @GetMapping("/session")
-    public ResponseEntity<ApiResponse>> getSession(HttpServletRequest httpRequest) {
+    public ResponseEntity<ApiResponse<?>> getSession(HttpServletRequest httpRequest) {
         HttpSession session = httpRequest.getSession(false);
         if (session != null && session.getAttribute("username") != null) {
             String username = session.getAttribute("username").toString();
